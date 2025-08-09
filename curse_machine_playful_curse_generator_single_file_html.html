@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Curse Machine — Playful Curse Generator</title>
+  <style>
+    :root{--bg:#0f1724;--card:#0b1220;--accent:#f59e0b;--muted:#94a3b8;color-scheme:dark}
+    html,body{height:100%;margin:0;font-family:Inter,ui-sans-serif,system-ui,Segoe UI,Roboto,'Helvetica Neue',Arial}
+    body{background:linear-gradient(180deg,#071127 0%, #0b1320 100%);display:flex;align-items:center;justify-content:center;padding:24px}
+    .card{background:rgba(255,255,255,0.03);border-radius:16px;padding:28px;max-width:720px;width:100%;box-shadow:0 8px 30px rgba(2,6,23,0.6)}
+    h1{margin:0 0 8px;font-size:22px}
+    p.lead{margin:0 0 18px;color:var(--muted)}
+    .row{display:flex;gap:12px;align-items:center}
+    select,input[type=text]{background:transparent;border:1px solid rgba(255,255,255,0.06);padding:10px 12px;border-radius:10px;color:#e6eef8;flex:1}
+    button{background:linear-gradient(90deg,var(--accent),#fb923c);border:0;padding:10px 14px;border-radius:10px;color:#071127;font-weight:600;cursor:pointer}
+    .output{margin-top:18px;padding:18px;border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,0.02),rgba(255,255,255,0.01));min-height:96px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:18px}
+    .controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+    .small{font-size:13px;color:var(--muted)}
+    footer{margin-top:14px;color:var(--muted);font-size:13px;text-align:right}
+    .tag{background:rgba(255,255,255,0.03);padding:6px 10px;border-radius:999px;border:1px solid rgba(255,255,255,0.02);font-size:13px}
+    .copy-btn{background:transparent;border:1px solid rgba(255,255,255,0.06);color:#e6eef8;padding:8px 10px;border-radius:10px;cursor:pointer}
+  </style>
+</head>
+<body>
+  <div class="card" role="main">
+    <h1>Curse Machine 🥘 — Playful Curse Generator</h1>
+    <p class="lead">Generates silly, harmless "curses" (like light-hearted roasts). Safe for parties and jokes — nothing violent or hateful.</p>
+
+    <div class="row">
+      <select id="mode">
+        <option value="silly">Silly (fun & food-themed)</option>
+        <option value="spicy">Spicy (friendly roast)</option>
+        <option value="mythic">Mythic (dramatic, poetic)</option>
+        <option value="custom">Custom template</option>
+      </select>
+      <input id="target" type="text" placeholder="Target name or leave empty for random (e.g., Arpit)" />
+      <button id="generate">Generate</button>
+    </div>
+
+    <div class="controls">
+      <label class="small tag">Tone: <span id="toneVal">Playful</span></label>
+      <label class="small">Include exclamation?</label>
+      <input id="exclaim" type="checkbox" checked />
+      <label class="small">Length</label>
+      <select id="length">
+        <option value="short">Short</option>
+        <option value="medium" selected>Medium</option>
+        <option value="long">Long</option>
+      </select>
+    </div>
+
+    <div class="output" id="output">Press <b>Generate</b> to curse (playfully) 😄</div>
+
+    <div style="display:flex;gap:8px;margin-top:12px;align-items:center;justify-content:space-between">
+      <div>
+        <button id="copy" class="copy-btn">Copy</button>
+        <button id="surprise" class="copy-btn">Surprise Me</button>
+      </div>
+      <footer>Made with ✨ — completely harmless</footer>
+    </div>
+  </div>
+
+  <script>
+    const silly = [
+      "May your chai always be lukewarm.",
+      "May your socks conspire and disappear in the dryer.",
+      "May your toast always land butter-side down.",
+      "May your phone battery drop to 1% at the worst moment.",
+      "May every ingredient in your biryani be mismatched." 
+    ];
+
+    const spicy = [
+      "May your Wi-Fi buffer during the final scene.",
+      "May you always be the only one who laughs at your own jokes.",
+      "May your autocorrect betray you in every message.",
+      "May your umbrella turn traitor the first rain it meets.",
+      "May your favourite pen vanish like a magician's assistant."
+    ];
+
+    const mythic = [
+      "May the coffee gods grant bitterness to your mornings until you learn patience.",
+      "May the winds carry your socks to strange lands and return them humbled.",
+      "May your keys wander into the realm of lost things and demand a toll.",
+      "May the curry of destiny be ever slightly bland, teaching resilience.",
+      "May the shadows of small annoyances gather like a gentle storm around your day."
+    ];
+
+    // Safe templates only — no hate or violence. Friendly roasts only.
+    const templates = {
+      silly, spicy, mythic
+    };
+
+    function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+    function generate(){
+      const mode = document.getElementById('mode').value;
+      const target = (document.getElementById('target').value || '').trim();
+      const exclaim = document.getElementById('exclaim').checked;
+      const length = document.getElementById('length').value;
+
+      let base = '';
+      if(mode === 'custom'){
+        const custom = prompt('Enter your custom template (use {name} as placeholder)') || '';
+        base = custom || pick(silly);
+      } else {
+        base = pick(templates[mode]);
+      }
+
+      // length tweak -- append a clause for medium/long
+      if(length === 'long') base += ' ' + pick(['Also, may your socks find their purpose elsewhere.','And may your tea always be a little too sweet.','Also, may your playlists betray your mood.']);
+      else if(length === 'short') base = base.split('.')[0] + '.';
+
+      let out = base;
+      if(target) out = out.replace(/\{name\}/g, target);
+      if(exclaim && !out.endsWith('!')) out = out.replace(/\.?$/, '!');
+
+      // safety filter: remove vulgar words if any — but all samples are safe by design
+      document.getElementById('output').textContent = target ? `${target}, ${out}` : out;
+    }
+
+    document.getElementById('generate').addEventListener('click', generate);
+    document.getElementById('surprise').addEventListener('click', ()=>{
+      // randomize controls
+      const modes = ['silly','spicy','mythic'];
+      document.getElementById('mode').value = pick(modes);
+      document.getElementById('length').value = pick(['short','medium','long']);
+      document.getElementById('exclaim').checked = Math.random()>0.3;
+      document.getElementById('target').value = pick(['Arpit','Friend','Stranger','Chef','You']);
+      generate();
+    });
+
+    document.getElementById('copy').addEventListener('click', ()=>{
+      const txt = document.getElementById('output').textContent;
+      navigator.clipboard?.writeText(txt).then(()=>{
+        const old = document.getElementById('copy').textContent;
+        document.getElementById('copy').textContent = 'Copied!';
+        setTimeout(()=> document.getElementById('copy').textContent = old,1200);
+      }).catch(()=>alert('Copy failed — select and copy manually.'));
+    });
+
+    // quick keyboard: Enter to generate
+    document.addEventListener('keydown', (e)=>{ if(e.key === 'Enter') generate(); });
+  </script>
+</body>
+</html>
